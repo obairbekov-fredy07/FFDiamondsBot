@@ -1,10 +1,7 @@
 import asyncio
 import logging
 import os
-import random
-import secrets
 from datetime import datetime, timezone
-from typing import Iterable
 
 import aiosqlite
 from aiogram import Bot, Dispatcher, F, Router
@@ -34,6 +31,7 @@ REQUIRED_CHANNELS = [
     for value in os.getenv("REQUIRED_CHANNELS", "").split(",")
     if value.strip()
 ]
+PAYMENT_CHANNEL = os.getenv("PAYMENT_CHANNEL", "").strip()
 
 logging.basicConfig(level=logging.INFO)
 router = Router()
@@ -382,10 +380,13 @@ async def redeem(callback: CallbackQuery):
             InlineKeyboardButton(text="💎 110 Almaz — 110 coin", callback_data="redeem:diamonds"),
         ],
         [
+            InlineKeyboardButton(text="💳 10 000 so‘m — 110 coin", callback_data="redeem:cash_10000"),
+        ],
+        [
             InlineKeyboardButton(text="⭐ Weekly Lite — 60 coin", callback_data="redeem:weekly"),
         ],
         [
-            InlineKeyboardButton(text="💳 5 000 so‘m — 50 coin", callback_data="redeem:cash"),
+            InlineKeyboardButton(text="💳 5 000 so‘m — 60 coin", callback_data="redeem:cash_5000"),
         ],
         [InlineKeyboardButton(text="⬅️ Bosh menyu", callback_data="main")],
     ])
@@ -399,11 +400,17 @@ async def redeem(callback: CallbackQuery):
 async def redeem_item(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     kind = callback.data.split(":", 1)[1]
-    costs = {"diamonds": 110, "weekly": 60, "cash": 50}
+    costs = {
+        "diamonds": 110,
+        "weekly": 60,
+        "cash_10000": 110,
+        "cash_5000": 60,
+    }
     names = {
         "diamonds": "110 Almaz",
         "weekly": "Weekly Lite",
-        "cash": "5 000 so‘m",
+        "cash_10000": "10 000 so‘m",
+        "cash_5000": "5 000 so‘m",
     }
     user = await get_user(callback.from_user.id)
     cost = costs[kind]
@@ -421,7 +428,7 @@ async def redeem_item(callback: CallbackQuery, state: FSMContext):
 @router.message(RedeemStates.waiting_player_id)
 async def redeem_player_id(message: Message, state: FSMContext):
     data = await state.get_data()
-    if data["kind"] == "cash":
+    if data["kind"].startswith("cash_"):
         await state.update_data(details=f"Player ID: {message.text}\nKarta raqami: ")
         await state.set_state(RedeemStates.waiting_card_number)
         await message.answer("To‘lov uchun karta raqamingizni yuboring:")
@@ -491,6 +498,11 @@ async def create_application(message: Message, state: FSMContext, details: str):
     for admin_id in ADMIN_IDS:
         try:
             await bot.send_message(admin_id, admin_text, reply_markup=keyboard)
+        except TelegramBadRequest:
+            pass
+    if PAYMENT_CHANNEL:
+        try:
+            await bot.send_message(PAYMENT_CHANNEL, admin_text)
         except TelegramBadRequest:
             pass
 
@@ -619,6 +631,19 @@ async def app_decision(callback: CallbackQuery):
         )
     except TelegramBadRequest:
         pass
+    if PAYMENT_CHANNEL:
+        try:
+            await callback.bot.send_message(
+                PAYMENT_CHANNEL,
+                (
+                    f"🧾 Ariza #{application_id}\n"
+                    f"Holat: {'✅ Tasdiqlandi' if status == 'approved' else '❌ Rad etildi'}\n"
+                    f"Foydalanuvchi: <code>{application['user_id']}</code>\n"
+                    f"{application['details']}"
+                ),
+            )
+        except TelegramBadRequest:
+            pass
     await callback.message.edit_reply_markup(reply_markup=None)
     await callback.message.answer(f"Ariza #{application_id}: {status}")
 

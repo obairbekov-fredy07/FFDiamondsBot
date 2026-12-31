@@ -32,6 +32,7 @@ python bot.py
 | `BOT_TOKEN` | Token from @BotFather |
 | `ADMIN_IDS` | Comma-separated numeric Telegram admin IDs |
 | `REQUIRED_CHANNELS` | Comma-separated usernames or numeric IDs |
+| `PAYMENT_CHANNEL` | Channel username for redemption/payment notifications |
 | `DATABASE_PATH` | SQLite file path (default: `bot.db`) |
 | `APP_URL` | Public URL when using webhook mode (optional) |
 Telegram bot for coin-based Free Fire diamonds reward and referral management

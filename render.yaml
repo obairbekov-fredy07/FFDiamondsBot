@@ -11,3 +11,5 @@ services:
         sync: false
       - key: REQUIRED_CHANNELS
         sync: false
+      - key: PAYMENT_CHANNEL
+        sync: false
